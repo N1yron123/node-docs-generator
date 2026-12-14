@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Экспорт документов — заказы</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:32px;font-family:Arial,sans-serif;color:#172033;background:#f3f6fa}
+main{max-width:1100px;margin:auto;padding:28px;background:white;border-radius:14px;box-shadow:0 8px 30px #17203312}
+h1{margin-top:0}.toolbar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:22px 0}
+select,button,a.action{border:1px solid #cbd5e1;border-radius:8px;padding:10px 14px;font-size:14px}
+button,a.action{cursor:pointer;color:white;background:#2457a6;text-decoration:none;border-color:#2457a6}
+table{width:100%;border-collapse:collapse}th,td{padding:12px 10px;text-align:left;border-bottom:1px solid #e5eaf1}th{background:#edf2f8}
+.actions{display:flex;flex-wrap:wrap;gap:8px}.muted{color:#64748b}
+@media(max-width:700px){body{padding:12px}main{padding:16px;overflow-x:auto}}
+</style></head>
+<body><main>
+<h1>Управление заказами</h1><p class="muted">Просмотр накладных PDF и экспорт отчёта Excel.</p>
+<div class="toolbar"><label for="status">Фильтр по статусу:</label>
+<select id="status"><option value="">Все заказы</option><option value="new">Новые</option><option value="paid">Оплаченные</option><option value="cancelled">Отменённые</option></select>
+<button id="export">Экспорт в Excel (.xlsx)</button></div>
+<table><thead><tr><th>Номер</th><th>Дата</th><th>Клиент</th><th>Статус</th><th>Позиций</th><th>Действия</th></tr></thead>
+<tbody id="orders"><tr><td colspan="6">Загрузка...</td></tr></tbody></table>
+</main><script>
+const select=document.getElementById('status'),tbody=document.getElementById('orders');
+const names={new:'Новый',paid:'Оплачен',cancelled:'Отменён'};
+async function loadOrders(){
+ tbody.innerHTML='<tr><td colspan="6">Загрузка...</td></tr>';
+ const query=select.value?'?status='+encodeURIComponent(select.value):'';
+ try{
+  const response=await fetch('/api/orders'+query);if(!response.ok)throw new Error('Не удалось загрузить заказы');
+  const data=await response.json();tbody.innerHTML='';
+  if(!data.length){tbody.innerHTML='<tr><td colspan="6">Заказы не найдены</td></tr>';return;}
+  data.forEach(order=>{
+   const row=document.createElement('tr');
+   [order.number,order.date,order.customer.name,names[order.status]||order.status,order.items.length].forEach(value=>{
+    const cell=document.createElement('td');cell.textContent=value;row.appendChild(cell);
+   });
+   const actions=document.createElement('td');actions.className='actions';
+   const open=document.createElement('a');open.className='action';open.textContent='Открыть PDF';
+   open.href='/api/orders/'+encodeURIComponent(order.id)+'/pdf';open.target='_blank';
+   const download=document.createElement('a');download.className='action';download.textContent='Скачать PDF';
+   download.href='/api/orders/'+encodeURIComponent(order.id)+'/pdf?download=1';
+   actions.append(open,download);row.appendChild(actions);tbody.appendChild(row);
+  });
+ }catch(error){tbody.innerHTML='<tr><td colspan="6">'+error.message+'</td></tr>';}
+}
+select.addEventListener('change',loadOrders);
+document.getElementById('export').addEventListener('click',()=>{
+ const query=select.value?'?status='+encodeURIComponent(select.value):'';
+ window.location.href='/api/orders/export/xlsx'+query;
+});
+loadOrders();
+</script></body></html>
