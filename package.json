@@ -1,0 +1,10 @@
+{
+  "name": "node-docs-generator",
+  "version": "1.0.0",
+  "description": "PDF invoices with QR verification and Excel reports using Node.js",
+  "main": "server.js",
+  "scripts": { "start": "node server.js", "dev": "nodemon server.js" },
+  "engines": { "node": ">=18" },
+  "dependencies": { "exceljs": "^4.4.0", "express": "^4.21.2", "pdfkit": "^0.16.0", "qrcode": "^1.5.4" },
+  "devDependencies": { "nodemon": "^3.1.9" }
+}
